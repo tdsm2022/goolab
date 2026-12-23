@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#090a0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GooLab">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>GooLab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  body {
+    background: #090a0d;
+    color: #f4f4f5;
+    font-family: "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px 6px;
+    gap: 8px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: #f4f4f5;
+    text-transform: lowercase;
+  }
+  .stats { display: flex; gap: 6px; }
+  .score-box {
+    background: #14171d;
+    border: 2px solid #2b303b;
+    border-radius: 10px;
+    padding: 4px 10px;
+    text-align: center;
+    min-width: 58px;
+  }
+  .score-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #9ca3af; font-weight: 800; }
+  .score-val { font-size: 17px; font-weight: 900; color: #facc15; font-variant-numeric: tabular-nums; }
+  .controls { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  button {
+    background: #181c24;
+    border: 2px solid #2f3542;
+    color: #f4f4f5;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: lowercase;
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.95); }
+  #chargeBtn { background: #f97316; border-color: #090a0d; color: #090a0d; }
+  #chargeBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+  #tapBtn { background: #181c24; border-color: #2f3542; color: #9ca3af; }
+  #tapBtn.on { background: #06b6d4; border-color: #090a0d; color: #090a0d; }
+  #tapBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+  #dangerToggleBtn { background: #ef4444; border-color: #090a0d; color: #090a0d; }
+  #dangerToggleBtn.off { background: #181c24; border-color: #2f3542; color: #9ca3af; }
+  #shareBtn { background: #22d3ee; border-color: #090a0d; color: #090a0d; }
+  #installBtn { display: none; background: #a3e635; border-color: #090a0d; color: #090a0d; }
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    flex: 1;
+    padding: 2px 10px 12px;
+    display: flex;
+    justify-content: center;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: #0d0f14;
+    border: 3px solid #2b303b;
+    border-radius: 18px;
+    box-shadow: 0 10px 0 #050608, 0 18px 40px rgba(0,0,0,0.65);
+  }
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(16px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 8;
+    background: #facc15;
+    color: #090a0d;
+    border: 3px solid #090a0d;
+    border-radius: 12px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    box-shadow: 0 4px 0 #090a0d;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  #overlay {
+    position: absolute;
+    inset: 2px 10px 12px;
+    background: rgba(9, 10, 13, 0.9);
+    backdrop-filter: blur(5px);
+    border-radius: 18px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    z-index: 10;
+  }
+  #overlay.show { display: flex; }
+  #overlay h2 { font-size: 30px; font-weight: 900; color: #facc15; text-transform: lowercase; }
+  .overlay-actions { display: flex; gap: 10px; }
+  #shareModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 10, 13, 0.86);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 30;
+    touch-action: auto;
+  }
+  #shareModal.show { display: flex; }
+  .share-card {
+    width: 100%;
+    max-width: 380px;
+    background: #14171d;
+    border: 3px solid #2b303b;
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.7);
+  }
+  .share-card img {
+    width: 100%;
+    border-radius: 12px;
+    border: 2px solid #2b303b;
+    display: block;
+  }
+  .share-link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #0d0f14;
+    border: 2px solid #2b303b;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .share-link-row a {
+    color: #22d3ee;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: underline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .share-modal-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">goolab</div>
+  <div class="stats">
+    <div class="score-box">
+      <div class="score-label">score</div>
+      <div class="score-val" id="score">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">best</div>
+      <div class="score-val" id="best">0</div>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="chargeBtn" type="button">charge</button>
+    <button id="tapBtn" type="button">tap: off</button>
+    <button id="dangerToggleBtn" type="button">danger: on</button>
+    <button id="shareBtn" type="button">share</button>
+    <button id="installBtn" type="button">install</button>
+    <button id="restartBtn" type="button">restart</button>
+  </div>
+</header>
+
+<div id="game-wrap">
+  <canvas id="c"></canvas>
+  <div id="toast"></div>
+  <div id="overlay">
+    <h2>jar full!</h2>
+    <div style="font-size:18px;font-weight:800">final score: <b id="finalScore">0</b></div>
+    <div class="overlay-actions">
+      <button id="overlayShareBtn" type="button" style="padding:12px 18px; background:#22d3ee; border-color:#090a0d; color:#090a0d;">share</button>
+      <button id="playAgainBtn" type="button" style="padding:12px 24px; background:#a3e635; border-color:#090a0d; color:#090a0d;">play again</button>
+    </div>
+  </div>
+</div>
+
+<div id="shareModal" role="dialog" aria-modal="true" aria-label="Share GooLab Score">
+  <div class="share-card">
+    <img id="sharePreview" alt="GooLab share card" />
+    <div class="share-link-row">
+      <a id="shareLink" href="./" target="_blank" rel="noopener">play goolab</a>
+      <button id="copyLinkBtn" type="button">copy</button>
+    </div>
+    <div class="share-modal-btns">
+      <button id="downloadCardBtn" type="button" style="background:#facc15; border-color:#090a0d; color:#090a0d;">save png</button>
+      <button id="closeShareModalBtn" type="button">close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LAN_IPS = [];
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = 'inline-block';
+});
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = 'none';
+});
+window.addEventListener('appinstalled', () => {
+  installBtn.style.display = 'none';
+});
+
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const finalScoreEl = document.getElementById('finalScore');
+  const toastEl = document.getElementById('toast');
+  const chargeBtn = document.getElementById('chargeBtn');
+  const tapBtn = document.getElementById('tapBtn');
+  const dangerToggleBtn = document.getElementById('dangerToggleBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const overlayShareBtn = document.getElementById('overlayShareBtn');
+  const shareModal = document.getElementById('shareModal');
+  const sharePreview = document.getElementById('sharePreview');
+  const shareLink = document.getElementById('shareLink');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  const downloadCardBtn = document.getElementById('downloadCardBtn');
+  const closeShareModalBtn = document.getElementById('closeShareModalBtn');
+
+  const INK = '#090a0d';
+  const SMOLDER_SEC = 10;
+  const IGNITE_SEC = 15;
+  const CONDENSATION_THRESHOLD_SEC = 10;
+  const DROPLET_TAIL_SEC = 2;
+
+  const COLORS = {
+    2:    ['#facc15', '#eab308'],
+    4:    ['#4ade80', '#22c55e'],
+    8:    ['#22d3ee', '#06b6d4'],
+    16:   ['#60a5fa', '#3b82f6'],
+    32:   ['#c084fc', '#a855f7'],
+    64:   ['#f472b6', '#ec4899'],
+    128:  ['#fb923c', '#f97316'],
+    256:  ['#f87171', '#ef4444'],
+    512:  ['#a3e635', '#84cc16'],
+    1024: ['#38bdf8', '#0284c7'],
+    2048: ['#fde047', '#f59e0b'],
+  };
+
+  let audioCtx = null;
+  function unlockAudio() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) {}
+  }
+
+  function playSplashSound(intensity = 0.5) {
+    try {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160 + intensity * 90, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+      gain.gain.setValueAtTime(Math.min(0.08, 0.03 + intensity * 0.05), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch (_) {}
+  }
+
+  function playExplosionSound() {
+    try {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.36);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1700);
+  }
+
+  function pickPhoneLanIp() {
+    if (!Array.isArray(LAN_IPS) || LAN_IPS.length === 0) return '';
+    const nonCgnat = LAN_IPS.find((ip) => !ip.startsWith('100.'));
+    return nonCgnat || LAN_IPS[0];
+  }
+
+  function getGameUrl() {
+    const proto = window.location.protocol || 'http:';
+    const host = window.location.hostname;
+    const port = window.location.port ? (':' + window.location.port) : '';
+    if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') {
+      const ip = pickPhoneLanIp();
+      if (ip) return proto + '//' + ip + port + '/';
+    }
+    return new URL('./', window.location.href).href;
+  }
+
+  function drawCardBlob(g, x, y, r, color1, color2, label, glowColor) {
+    g.save();
+    if (glowColor) {
+      g.shadowColor = glowColor;
+      g.shadowBlur = 44;
+    }
+    const grad = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+    grad.addColorStop(0, color1);
+    grad.addColorStop(1, color2);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 10;
+    g.strokeStyle = INK;
+    g.stroke();
+
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.beginPath();
+    g.ellipse(x - r * 0.34, y - r * 0.36, r * 0.24, r * 0.13, -0.6, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = INK;
+    g.font = '900 ' + Math.round(r * 0.72) + 'px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(label), x, y + 4);
+    g.restore();
+  }
+
+  function buildShareCardPng() {
+    return new Promise((resolve) => {
+      const Wc = 1080, Hc = 1350;
+      const sc = document.createElement('canvas');
+      sc.width = Wc;
+      sc.height = Hc;
+      const g = sc.getContext('2d');
+
+      const bg = g.createLinearGradient(0, 0, 0, Hc);
+      bg.addColorStop(0, '#0f131b');
+      bg.addColorStop(0.55, '#090a0d');
+      bg.addColorStop(1, '#050811');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, Wc, Hc);
+
+      g.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      g.lineWidth = 2;
+      for (let x = 0; x <= Wc; x += 60) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hc); g.stroke();
+      }
+      for (let y = 0; y <= Hc; y += 60) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(Wc, y); g.stroke();
+      }
+
+      const waterY = 740;
+      const wGrad = g.createLinearGradient(0, waterY, 0, Hc);
+      wGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+      wGrad.addColorStop(0.5, 'rgba(14, 165, 233, 0.24)');
+      wGrad.addColorStop(1, 'rgba(3, 105, 161, 0.45)');
+      g.fillStyle = wGrad;
+      g.beginPath();
+      g.moveTo(0, Hc);
+      for (let x = 0; x <= Wc; x += 24) {
+        const y = waterY + Math.sin(x * 0.014) * 20 + Math.cos(x * 0.028) * 9;
+        g.lineTo(x, y);
+      }
+      g.lineTo(Wc, Hc);
+      g.closePath();
+      g.fill();
+
+      g.strokeStyle = '#67e8f9';
+      g.lineWidth = 8;
+      g.beginPath();
+      for (let x = 0; x <= Wc; x += 24) {
+        const y = waterY + Math.sin(x * 0.014) * 20 + Math.cos(x * 0.028) * 9;
+        if (x === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+
+      g.fillStyle = '#f4f4f5';
+      g.font = '900 124px system-ui, sans-serif';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText('goolab', 74, 152);
+
+      g.fillStyle = '#9ca3af';
+      g.font = '800 36px system-ui, sans-serif';
+      g.fillText('soft-body merge puzzle • drop, splash, merge', 74, 234);
+
+      drawCardBlob(g, 875, 175, 82, '#c084fc', '#9333ea', '32', '#c084fc');
+      drawCardBlob(g, 210, 900, 118, '#fb923c', '#ea580c', '128', '#fb923c');
+      drawCardBlob(g, 545, 970, 152, '#22d3ee', '#0284c7', '512', '#22d3ee');
+      drawCardBlob(g, 865, 885, 98, '#a3e635', '#65a30d', '64', '#a3e635');
+
+      g.fillStyle = '#14171d';
+      g.strokeStyle = '#facc15';
+      g.lineWidth = 8;
+      g.beginPath();
+      g.roundRect(74, 326, Wc - 148, 340, 42);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#9ca3af';
+      g.font = '900 30px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('CURRENT SCORE', Wc / 2, 392);
+
+      g.fillStyle = '#facc15';
+      g.font = '900 162px system-ui, sans-serif';
+      g.fillText(String(score), Wc / 2, 518);
+
+      g.fillStyle = '#e5e7eb';
+      g.font = '800 32px system-ui, sans-serif';
+      g.fillText('PERSONAL BEST: ' + best, Wc / 2, 620);
+
+      g.fillStyle = '#facc15';
+      g.strokeStyle = INK;
+      g.lineWidth = 8;
+      g.beginPath();
+      g.roundRect(140, 1120, Wc - 280, 102, 30);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = INK;
+      g.font = '900 52px system-ui, sans-serif';
+      g.fillText('BEAT THIS!', Wc / 2, 1172);
+
+      sc.toBlob((blob) => resolve(blob), 'image/png');
+    });
+  }
+
+  let latestShareBlob = null;
+  let latestPreviewUrl = null;
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function openShareModal(blob) {
+    const url = getGameUrl();
+    latestShareBlob = blob;
+    if (latestPreviewUrl) URL.revokeObjectURL(latestPreviewUrl);
+    latestPreviewUrl = blob ? URL.createObjectURL(blob) : '';
+    sharePreview.src = latestPreviewUrl;
+    shareLink.href = url;
+    shareLink.textContent = url;
+    shareModal.classList.add('show');
+  }
+
+  async function copyText(str) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(str);
+        return true;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function shareScore() {
+    const url = getGameUrl();
+    const challengeText = 'I just scored ' + score + ' in GooLab! Beat this!';
+    const pngBlob = await buildShareCardPng();
+    const file = pngBlob
+      ? new File([pngBlob], 'goolab-score-' + score + '.png', { type: 'image/png' })
+      : null;
+
+    if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'GooLab — Beat this!',
+          text: challengeText,
+          url
+        });
+        showToast('card shared!');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'GooLab — Beat this!',
+          text: challengeText,
+          url
+        });
+        showToast('shared!');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    openShareModal(pngBlob);
+  }
+
+  copyLinkBtn.addEventListener('click', async () => {
+    const url = getGameUrl();
+    const ok = await copyText('I just scored ' + score + ' in GooLab! Beat this! ' + url);
+    showToast(ok ? 'link copied!' : 'copy failed');
+  });
+
+  downloadCardBtn.addEventListener('click', () => {
+    if (!latestShareBlob) return;
+    downloadBlob(latestShareBlob, 'goolab-score-' + score + '.png');
+    showToast('card saved!');
+  });
+
+  closeShareModalBtn.addEventListener('click', () => {
+    shareModal.classList.remove('show');
+  });
+
+  shareModal.addEventListener('click', (e) => {
+    if (e.target === shareModal) shareModal.classList.remove('show');
+  });
+
+  function getRadius(val) {
+    const level = Math.log2(val);
+    return Math.min(72, 20 + level * 5.2);
+  }
+
+  let W = 380, H = 620, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const LAUNCH_Y = 74;
+  const DANGER_BASE_Y = 178;
+  const DANGER_GRACE_SEC = 2;
+  const DANGER_COUNTDOWN_SEC = 5;
+  const DANGER_TOTAL_SEC = DANGER_GRACE_SEC + DANGER_COUNTDOWN_SEC;
+  const DANGER_HANDLE_R = 13;
+  const WATER_Y = Math.round((LAUNCH_Y + DANGER_BASE_Y) * 0.5);
+  let waterDropOffset = 0;
+  let waterFillOffset = 0;
+  let tapOn = false;
+  let tapSoundAccum = 0;
+  const POINTS = 28;
+  const GRAVITY_AIR = 0.36;
+  const BUOYANCY_WATER = 0.22;
+  const SUBSTEPS = 5;
+  const DROP_SPEED = 2.6;
+  const FIRE_COOLDOWN = 44;
+  const WALL_BOUNCE = 0.12;
+  const AIR_DAMPING = 0.994;
+  const WATER_DAMPING = 0.965;
+  const MAX_STEP_DISP = 6.5;
+  const PAD = 2;
+
+  let dangerEnabled = localStorage.getItem('goolab_danger_enabled') !== '0';
+  const savedDangerRatioRaw = parseFloat(localStorage.getItem('goolab_danger_ratio') || '');
+  let dangerRatio = Number.isFinite(savedDangerRatioRaw) ? savedDangerRatioRaw : null;
+  let isDraggingDanger = false;
+
+  function syncDangerToggleButton() {
+    dangerToggleBtn.textContent = dangerEnabled ? 'danger: on' : 'danger: off';
+    dangerToggleBtn.classList.toggle('off', !dangerEnabled);
+  }
+  syncDangerToggleButton();
+
+  function syncTapButton() {
+    tapBtn.textContent = tapOn ? 'tap: on' : 'tap: off';
+    tapBtn.classList.toggle('on', tapOn);
+    tapBtn.disabled = gameOver;
+  }
+
+  dangerToggleBtn.addEventListener('click', () => {
+    unlockAudio();
+    dangerEnabled = !dangerEnabled;
+    localStorage.setItem('goolab_danger_enabled', dangerEnabled ? '1' : '0');
+    if (!dangerEnabled) {
+      dangerHoldTime = 0;
+      isDraggingDanger = false;
+    }
+    syncDangerToggleButton();
+    showToast(dangerEnabled ? 'danger line enabled' : 'danger line disabled');
+  });
+
+  tapBtn.addEventListener('click', () => {
+    unlockAudio();
+    if (gameOver) return;
+    tapOn = !tapOn;
+    syncTapButton();
+    showToast(tapOn ? 'water tap on' : 'water tap off');
+  });
+
+  let hasTiltSensor = false;
+  let targetDrift = 0;
+  let driftFactor = 0;
+  let tiltPermissionAsked = false;
+
+  function onDeviceOrientation(e) {
+    if (typeof e.gamma !== 'number' || Number.isNaN(e.gamma)) return;
+    hasTiltSensor = true;
+    if (Math.abs(e.gamma) < 4) {
+      targetDrift = 0;
+      return;
+    }
+    const clampedDeg = Math.max(-28, Math.min(28, e.gamma));
+    targetDrift = (clampedDeg / 28) * 0.04;
+  }
+  window.addEventListener('deviceorientation', onDeviceOrientation, true);
+
+  async function requestTiltIfNeeded() {
+    if (tiltPermissionAsked) return;
+    tiltPermissionAsked = true;
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') hasTiltSensor = false;
+      }
+    } catch (_) {
+      hasTiltSensor = false;
+    }
+  }
+
+  const WAVE_COLS = 44;
+  let waveH = new Float32Array(WAVE_COLS);
+  let waveV = new Float32Array(WAVE_COLS);
+
+  function getWaterLevelBase() {
+    const raw = WATER_Y + waterDropOffset - waterFillOffset;
+    const minTop = LAUNCH_Y + 36;
+    const maxBot = H - 80;
+    return Math.max(minTop, Math.min(maxBot, raw));
+  }
+
+  function clampDangerY(y) {
+    const minY = LAUNCH_Y + 34;
+    const maxY = Math.max(minY, H - 80);
+    return Math.max(minY, Math.min(maxY, y));
+  }
+
+  function getDangerLineY() {
+    if (typeof dangerRatio === 'number' && Number.isFinite(dangerRatio)) {
+      return clampDangerY(dangerRatio * H);
+    }
+    return Math.max(LAUNCH_Y + 42, Math.min(getWaterLevelBase() + 36, H * 0.24));
+  }
+
+  function getDangerHandlePos() {
+    return { x: W - PAD - 16, y: getDangerLineY() };
+  }
+
+  function getWaveSample(x) {
+    const t = Math.max(0, Math.min(1, x / Math.max(1, W)));
+    const idx = Math.min(WAVE_COLS - 1, Math.round(t * (WAVE_COLS - 1)));
+    const left = waveH[Math.max(0, idx - 1)];
+    const right = waveH[Math.min(WAVE_COLS - 1, idx + 1)];
+    return {
+      h: waveH[idx],
+      v: waveV[idx],
+      slope: (right - left) * 0.5
+    };
+  }
+
+  function getWaterSurfaceYAt(x) {
+    return getWaterLevelBase() + getWaveSample(x).h;
+  }
+
+  function addWaterSplash(x, strength) {
+    const idx = Math.max(0, Math.min(WAVE_COLS - 1, Math.round((x / W) * (WAVE_COLS - 1))));
+    const radius = 4;
+    for (let i = -radius; i <= radius; i++) {
+      const k = idx + i;
+      if (k >= 0 && k < WAVE_COLS) {
+        const falloff = 1 - Math.abs(i) / (radius + 1);
+        waveV[k] += strength * falloff;
+      }
+    }
+  }
+
+  function updateWaterWaves() {
+    if (!hasTiltSensor) targetDrift = 0;
+    const prevDrift = driftFactor;
+    driftFactor += (targetDrift - driftFactor) * 0.12;
+    const driftDelta = driftFactor - prevDrift;
+
+    if (Math.abs(driftDelta) > 0.0008) {
+      for (let i = 0; i < WAVE_COLS; i++) {
+        const norm = (i / (WAVE_COLS - 1)) * 2 - 1;
+        waveV[i] += norm * driftDelta * 14;
+      }
+    }
+
+    const kSpring = 0.09;
+    const damp = 0.935;
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const left = i > 0 ? waveH[i - 1] : waveH[i];
+      const right = i < WAVE_COLS - 1 ? waveH[i + 1] : waveH[i];
+      const spread = (left + right) * 0.5 - waveH[i];
+      waveV[i] = (waveV[i] + spread * 0.22 - waveH[i] * kSpring) * damp;
+    }
+    for (let i = 0; i < WAVE_COLS; i++) {
+      waveH[i] = Math.max(-16, Math.min(16, waveH[i] + waveV[i]));
+    }
+  }
+
+  let blobs = [];
+  let particles = [];
+  let steamParticles = [];
+  let bubbles = [];
+  let condensationDrops = [];
+  let wetTrails = [];
+  let shockwaves = [];
+  let depthCharge = null;
+  let chargeCooldown = 0;
+  let boilSteamSec = 0;
+  let noFireballGraceSec = 0;
+  let condensationSpawnAccum = 0;
+  let condensationToastShown = false;
+  let score = 0;
+  let best = parseInt(localStorage.getItem('goolab_best') || '0', 10);
+  bestEl.textContent = best;
+
+  let dropX = W / 2;
+  let isDragging = false;
+  let nextValue = 2;
+  let spawnedBlobCount = 0;
+  let cooldown = 0;
+  let gameOver = false;
+  let dangerHoldTime = 0;
+  let nextId = 1;
+  let highestMilestone = 0;
+  let animTime = 0;
+
+  syncTapButton();
+
+  function syncChargeButton() {
+    chargeBtn.disabled = gameOver || !!depthCharge || chargeCooldown > 0;
+    if (depthCharge) {
+      chargeBtn.textContent = depthCharge.armed ? ('fuse ' + Math.ceil(depthCharge.timer)) : 'dropping';
+    } else if (chargeCooldown > 0) {
+      chargeBtn.textContent = 'charge ' + Math.ceil(chargeCooldown / 60) + 's';
+    } else {
+      chargeBtn.textContent = 'charge';
+    }
+  }
+
+  function clampDropX(x) {
+    const r = getRadius(nextValue);
+    return Math.max(PAD + r, Math.min(W - PAD - r, x));
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.floor(rect.width - 20);
+    H = Math.floor(rect.height - 14);
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    dropX = clampDropX(dropX || W / 2);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function createBlob(x, y, value, vx = 0, vy = DROP_SPEED, isFloater = false, isFireball = false) {
+    const r = getRadius(value);
+    const pts = [];
+    for (let i = 0; i < POINTS; i++) {
+      const a = (i / POINTS) * Math.PI * 2;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      pts.push({ x: px, y: py, ox: px - vx, oy: py - vy });
+    }
+    return {
+      id: nextId++,
+      value,
+      r,
+      isFloater: !!isFloater,
+      isFireball: !!isFireball,
+      heat: 0,
+      smoldering: false,
+      fireSpreadToastShown: false,
+      targetArea: Math.PI * r * r,
+      pts,
+      cx: x,
+      cy: y,
+      prevCy: y,
+      trailPrevX: x,
+      trailPrevY: y,
+      simmerAccum: 0,
+      speed: 0,
+      enteredWater: y >= getWaterSurfaceYAt(x),
+      age: 0,
+      scaleAnim: 0.88,
+      sloshPhase: Math.random() * Math.PI * 2,
+      sloshAmp: 0.12
+    };
+  }
+
+  function refreshBlobCenter(b) {
+    let cx = 0, cy = 0;
+    for (const p of b.pts) {
+      cx += p.x;
+      cy += p.y;
+    }
+    b.cx = cx / POINTS;
+    b.cy = cy / POINTS;
+  }
+
+  function computeSignedArea(pts) {
+    let area2 = 0;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      area2 += a.x * b.y - b.x * a.y;
+    }
+    return area2 * 0.5;
+  }
+
+  function clampPointDelta(p, dx, dy) {
+    const len = Math.hypot(dx, dy);
+    if (len > MAX_STEP_DISP) {
+      const s = MAX_STEP_DISP / len;
+      dx *= s;
+      dy *= s;
+    }
+    p.x += dx;
+    p.y += dy;
+  }
+
+  function applyShoelaceVolumePressure(b) {
+    const pts = b.pts;
+    const n = pts.length;
+    const signedArea = computeSignedArea(pts);
+    const absArea = Math.max(1, Math.abs(signedArea));
+    const winding = signedArea >= 0 ? 1 : -1;
+    const areaError = Math.max(-0.45, Math.min(0.65, (b.targetArea - absArea) / b.targetArea));
+    if (Math.abs(areaError) < 0.002) return;
+
+    let perimeter = 0;
+    for (let i = 0; i < n; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % n];
+      perimeter += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    }
+    const avgLen = Math.max(1, perimeter / n);
+    const pressureGain = areaError * (b.r * b.r) / Math.max(12, avgLen * n * 0.35);
+    const clampedForce = Math.max(-1.6, Math.min(2.1, pressureGain * 0.42));
+
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const curr = pts[i];
+      const next = pts[(i + 1) % n];
+      const tx = next.x - prev.x;
+      const ty = next.y - prev.y;
+      let nx = ty * winding;
+      let ny = -tx * winding;
+      const nLen = Math.hypot(nx, ny) || 1;
+      nx /= nLen;
+      ny /= nLen;
+      clampPointDelta(curr, nx * clampedForce, ny * clampedForce);
+    }
+  }
+
+  function applyLaplacianSmoothing(b, cx, cy) {
+    const pts = b.pts;
+    const n = pts.length;
+    const targetRadius = b.r * b.scaleAnim;
+    const smoothWeight = 0.14;
+    const radialPull = 0.045;
+    const deltas = new Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const curr = pts[i];
+      const next = pts[(i + 1) % n];
+
+      const avgX = (prev.x + next.x) * 0.5;
+      const avgY = (prev.y + next.y) * 0.5;
+      let dx = (avgX - curr.x) * smoothWeight;
+      let dy = (avgY - curr.y) * smoothWeight;
+
+      const rx = curr.x - cx;
+      const ry = curr.y - cy;
+      const rDist = Math.hypot(rx, ry) || 0.001;
+      const wave = Math.sin(b.sloshPhase + i * 0.45) * b.r * b.sloshAmp * 0.08;
+      const desiredR = targetRadius + wave;
+      dx += (rx / rDist) * (desiredR - rDist) * radialPull;
+      dy += (ry / rDist) * (desiredR - rDist) * radialPull;
+
+      deltas[i] = [dx, dy];
+    }
+
+    for (let i = 0; i < n; i++) {
+      clampPointDelta(pts[i], deltas[i][0], deltas[i][1]);
+    }
+  }
+
+  function spawnSplashParticles(x, y, color, count = 10, upward = true) {
+    for (let i = 0; i < count; i++) {
+      const a = upward
+        ? (-Math.PI * 0.92 + Math.random() * Math.PI * 0.84)
+        : (Math.random() * Math.PI * 2);
+      const sp = 1.2 + Math.random() * 3.2;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 16,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - (upward ? 1.4 : 0.4),
+        r: 2 + Math.random() * 3.8,
+        life: 1,
+        color
+      });
+    }
+  }
+
+  function spawnSteamPuff(x, y) {
+    if (steamParticles.length >= 160) return;
+    steamParticles.push({
+      x,
+      y: y - 2,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: -0.75 - Math.random() * 0.65,
+      r: 5 + Math.random() * 8,
+      life: 1
+    });
+  }
+
+  function recordWetTrail(side, x, y0, y1, width) {
+    if (y1 <= y0 + 0.2) return;
+    const last = wetTrails[wetTrails.length - 1];
+    if (
+      last &&
+      last.side === side &&
+      Math.abs(last.x - x) < 2.2 &&
+      Math.abs(last.y1 - y0) < 6 &&
+      last.alpha > 0.14
+    ) {
+      last.y1 = y1;
+      last.width = Math.max(last.width, width);
+      last.alpha = Math.min(0.28, Math.max(last.alpha, 0.18 + width * 0.02));
+      return;
+    }
+    if (wetTrails.length >= 140) wetTrails.shift();
+    wetTrails.push({
+      side,
+      x,
+      y0,
+      y1,
+      width,
+      alpha: Math.min(0.26, 0.14 + width * 0.02)
+    });
+  }
+
+  function spawnCondensationDrop() {
+    if (condensationDrops.length >= 90) return;
+    const surfY = getWaterLevelBase();
+    const roll = Math.random();
+    let mode = 'roof';
+    let x = PAD + 6 + Math.random() * Math.max(12, W - PAD * 2 - 12);
+    let y = PAD + 3.5;
+
+    if (roll < 0.36) {
+      mode = 'wall-left';
+      x = PAD + 3.5;
+      y = PAD + 14 + Math.random() * Math.max(16, surfY - PAD - 32);
+    } else if (roll < 0.72) {
+      mode = 'wall-right';
+      x = W - PAD - 3.5;
+      y = PAD + 14 + Math.random() * Math.max(16, surfY - PAD - 32);
+    }
+
+    const r = 1.8 + Math.random() * 2.2;
+    condensationDrops.push({
+      mode,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      r,
+      maxR: r * (1.55 + Math.random() * 0.75),
+      growRate: (0.45 + Math.random() * 0.75) * (mode === 'roof' ? 1.35 : 0.9),
+      detached: mode === 'wall-left' || mode === 'wall-right',
+      wobblePhase: Math.random() * Math.PI * 2,
+      stickTimer: mode === 'roof' ? (0.4 + Math.random() * 1.4) : (0.1 + Math.random() * 0.5)
+    });
+  }
+
+  function updateCondensationDrops(dtSec, activeFireballs) {
+    const hasFireball = activeFireballs > 0;
+    if (hasFireball) {
+      boilSteamSec = Math.min(CONDENSATION_THRESHOLD_SEC + 90, boilSteamSec + dtSec);
+      noFireballGraceSec = DROPLET_TAIL_SEC;
+    } else {
+      noFireballGraceSec = Math.max(0, noFireballGraceSec - dtSec);
+      if (noFireballGraceSec <= 0) {
+        boilSteamSec = 0;
+      } else {
+        boilSteamSec = Math.max(0, boilSteamSec - dtSec * 0.25);
+      }
+    }
+
+    const dropletsActive = boilSteamSec >= CONDENSATION_THRESHOLD_SEC && (hasFireball || noFireballGraceSec > 0);
+    if (dropletsActive) {
+      if (!condensationToastShown) {
+        condensationToastShown = true;
+        showToast('condensation forming on the jar!');
+      }
+      const tailFactor = hasFireball
+        ? Math.min(2.0, 1 + (boilSteamSec - CONDENSATION_THRESHOLD_SEC) / 45)
+        : Math.max(0.25, noFireballGraceSec / DROPLET_TAIL_SEC);
+      condensationSpawnAccum += dtSec * (4.0 * tailFactor);
+      while (condensationSpawnAccum >= 1) {
+        condensationSpawnAccum -= 1;
+        spawnCondensationDrop();
+      }
+    } else {
+      condensationSpawnAccum = 0;
+      if (!hasFireball && noFireballGraceSec <= 0) condensationToastShown = false;
+    }
+
+    for (let i = condensationDrops.length - 1; i >= 0; i--) {
+      const d = condensationDrops[i];
+      const prevY = d.y;
+      d.wobblePhase += dtSec * 7.5;
+
+      if (!d.detached) {
+        d.r = Math.min(d.maxR, d.r + d.growRate * dtSec);
+        d.stickTimer -= dtSec;
+        if (d.stickTimer <= 0 || d.r >= d.maxR * 0.96) {
+          d.detached = true;
+          d.vy = 0.4;
+        }
+      } else if (d.mode === 'wall-left' || d.mode === 'wall-right') {
+        const wallX = d.mode === 'wall-left' ? PAD + d.r * 0.85 : W - PAD - d.r * 0.85;
+        d.x += (wallX - d.x) * 0.25;
+        d.r = Math.min(d.maxR * 1.15, d.r + d.growRate * dtSec * 0.35);
+        const stickDrag = Math.max(0.18, 0.72 - d.r * 0.08);
+        d.vy = Math.min(4.8, d.vy + 0.16 * stickDrag);
+        d.y += d.vy + Math.sin(d.wobblePhase) * 0.08;
+        recordWetTrail(
+          d.mode === 'wall-left' ? 'left' : 'right',
+          d.mode === 'wall-left' ? PAD + 2.2 : W - PAD - 2.2,
+          prevY,
+          Math.min(getWaterSurfaceYAt(d.x), d.y),
+          Math.max(1.2, d.r * 0.65)
+        );
+      } else {
+        d.vy = Math.min(9.5, d.vy + 0.24);
+        d.vx += Math.sin(d.wobblePhase) * 0.025;
+        d.vx *= 0.96;
+        d.x += d.vx;
+        d.y += d.vy;
+      }
+
+      let hit = false;
+      for (const b of blobs) {
+        if (Math.hypot(d.x - b.cx, d.y - b.cy) <= b.r + d.r * 0.6) {
+          spawnSplashParticles(d.x, d.y, '#bae6fd', 3, false);
+          b.sloshAmp = Math.min(0.32, b.sloshAmp + 0.02);
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        condensationDrops.splice(i, 1);
+        continue;
+      }
+
+      if (depthCharge && Math.hypot(d.x - depthCharge.x, d.y - depthCharge.y) <= depthCharge.r + d.r) {
+        spawnSplashParticles(d.x, d.y, '#bae6fd', 3, false);
+        condensationDrops.splice(i, 1);
+        continue;
+      }
+
+      const surfY = getWaterSurfaceYAt(d.x);
+      if (d.y + d.r >= surfY) {
+        addWaterSplash(d.x, Math.min(2.6, 0.45 + d.vy * 0.25 + d.r * 0.18));
+        spawnSplashParticles(d.x, surfY, '#bae6fd', 3, true);
+        condensationDrops.splice(i, 1);
+      }
+    }
+
+    for (let i = wetTrails.length - 1; i >= 0; i--) {
+      const tr = wetTrails[i];
+      const surfY = getWaterSurfaceYAt(tr.x);
+      if (tr.y1 > surfY) tr.y1 = surfY;
+      tr.alpha -= dtSec * 0.042;
+      if (tr.alpha <= 0.005 || tr.y1 <= tr.y0) {
+        wetTrails.splice(i, 1);
+      }
+    }
+
+    return dropletsActive;
+  }
+
+  function spawnFireballTrailBubbles(blob, x0, y0, x1, y1, speed) {
+    if (bubbles.length >= 260) return;
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const violent = speed > 1.35;
+    const count = violent ? Math.min(6, 2 + Math.floor(dist / 5)) : 2;
+    const angle = Math.random() * Math.PI * 2;
+
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 1 : i / (count - 1);
+      const bx = x0 + (x1 - x0) * t;
+      const by = y0 + (y1 - y0) * t;
+      const edgeAngle = angle + (Math.random() - 0.5) * 2.4;
+      const spread = blob.r * (0.62 + Math.random() * 0.58);
+      const px = bx + Math.cos(edgeAngle) * spread;
+      const py = by + Math.sin(edgeAngle) * spread;
+      const surfY = getWaterSurfaceYAt(px);
+      if (py < surfY - 2) continue;
+
+      const burst = violent ? (1.4 + Math.random() * 2.6) : (0.55 + Math.random() * 1.15);
+      const r = violent ? (2.6 + Math.random() * 5.2) : (2.2 + Math.random() * 3.8);
+      const alphaScale = 0.18 + Math.random() * 0.42;
+      bubbles.push({
+        blobId: blob.id,
+        x: px,
+        y: py,
+        vx: Math.cos(edgeAngle) * burst + (Math.random() - 0.5) * 1.2,
+        vy: Math.sin(edgeAngle) * burst - (violent ? 1.5 : 0.65),
+        r,
+        maxR: r * (violent ? 1.35 : 1.18),
+        life: 1,
+        decay: violent ? (0.011 + Math.random() * 0.008) : (0.007 + Math.random() * 0.006),
+        alphaScale,
+        phase: Math.random() * Math.PI * 2,
+        settled: false,
+        overBlob: false,
+        orbitAngle: edgeAngle,
+        orbitDist: Math.max(blob.r * 0.86, Math.min(blob.r * 1.22, spread))
+      });
+    }
+  }
+
+  function updateBubbles(dtSec) {
+    const blobMap = new Map();
+    for (const b of blobs) {
+      if (b.isFireball && b.enteredWater) blobMap.set(b.id, b);
+    }
+
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const bub = bubbles[i];
+      bub.phase += dtSec * 5.5;
+      const host = blobMap.get(bub.blobId);
+
+      if (!bub.settled) {
+        bub.x += bub.vx;
+        bub.y += bub.vy;
+        bub.vx *= 0.87;
+        bub.vy = bub.vy * 0.87 - 0.06;
+        bub.r = Math.min(bub.maxR, bub.r + 0.06);
+
+        const speed = Math.hypot(bub.vx, bub.vy);
+        if (speed < 0.45 || bub.life < 0.72) {
+          bub.settled = true;
+          if (host) {
+            const dx = bub.x - host.cx;
+            const dy = bub.y - host.cy;
+            bub.orbitAngle = Math.atan2(dy, dx);
+            const d = Math.hypot(dx, dy);
+            bub.orbitDist = Math.max(host.r * 0.35, Math.min(host.r * 1.15, d || host.r * 0.7));
+          }
+        }
+      } else if (host) {
+        const lowSpeed = host.speed < 0.55;
+        bub.overBlob = lowSpeed;
+        bub.orbitAngle += dtSec * (lowSpeed ? 0.25 : 0.45);
+        const minFrac = lowSpeed ? 0.34 : 0.92;
+        const maxFrac = lowSpeed ? 0.82 : 1.22;
+        const clampedDist = Math.max(host.r * minFrac, Math.min(host.r * maxFrac, bub.orbitDist));
+        bub.orbitDist = clampedDist;
+        const targetX = host.cx + Math.cos(bub.orbitAngle) * bub.orbitDist;
+        const targetY = host.cy + Math.sin(bub.orbitAngle) * bub.orbitDist;
+        bub.x += (targetX - bub.x) * (lowSpeed ? 0.1 : 0.06);
+        bub.y += (targetY - bub.y) * (lowSpeed ? 0.1 : 0.06);
+        bub.vx *= 0.8;
+        bub.vy *= 0.8;
+      } else {
+        bub.overBlob = false;
+        bub.y -= 0.35;
+        bub.x += Math.sin(bub.phase) * 0.25;
+      }
+
+      const surfY = getWaterSurfaceYAt(bub.x);
+      if (bub.y <= surfY + bub.r * 0.4) {
+        bub.y = surfY + bub.r * 0.4;
+        bub.vy = Math.max(0, bub.vy * 0.2);
+        bub.life -= 0.05;
+      }
+
+      bub.life -= bub.settled ? bub.decay * 0.36 : bub.decay;
+      if (bub.life <= 0) {
+        bubbles.splice(i, 1);
+      }
+    }
+  }
+
+  function pickNextValue() {
+    const pool = [2, 2, 2, 4, 4, 8];
+    if (score > 150) pool.push(8, 16);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function reset() {
+    blobs = [];
+    particles = [];
+    steamParticles = [];
+    bubbles = [];
+    condensationDrops = [];
+    wetTrails = [];
+    shockwaves = [];
+    depthCharge = null;
+    chargeCooldown = 0;
+    boilSteamSec = 0;
+    noFireballGraceSec = 0;
+    condensationSpawnAccum = 0;
+    condensationToastShown = false;
+    waterDropOffset = 0;
+    waterFillOffset = 0;
+    tapOn = false;
+    tapSoundAccum = 0;
+    waveH.fill(0);
+    waveV.fill(0);
+    driftFactor = 0;
+    targetDrift = 0;
+    highestMilestone = 0;
+    spawnedBlobCount = 0;
+    score = 0;
+    scoreEl.textContent = '0';
+    dangerHoldTime = 0;
+    isDraggingDanger = false;
+    gameOver = false;
+    cooldown = 0;
+    nextValue = 2;
+    dropX = clampDropX(W / 2);
+    overlay.classList.remove('show');
+    syncChargeButton();
+    syncTapButton();
+  }
+
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (W / rect.width),
+      y: (e.clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    requestTiltIfNeeded();
+    if (gameOver) return;
+    const pos = getCanvasPos(e);
+
+    if (dangerEnabled) {
+      const handle = getDangerHandlePos();
+      if (Math.hypot(pos.x - handle.x, pos.y - handle.y) <= DANGER_HANDLE_R + 14) {
+        isDraggingDanger = true;
+        dangerRatio = clampDangerY(pos.y) / H;
+        return;
+      }
+    }
+
+    isDragging = true;
+    dropX = clampDropX(pos.x);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (gameOver) return;
+    const pos = getCanvasPos(e);
+
+    if (isDraggingDanger) {
+      dangerRatio = clampDangerY(pos.y) / H;
+      return;
+    }
+
+    if (!isDragging) return;
+    dropX = clampDropX(pos.x);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (isDraggingDanger) {
+      const pos = getCanvasPos(e);
+      dangerRatio = clampDangerY(pos.y) / H;
+      localStorage.setItem('goolab_danger_ratio', String(dangerRatio));
+      isDraggingDanger = false;
+      showToast('danger line moved!');
+      return;
+    }
+
+    if (!isDragging || gameOver || cooldown > 0) {
+      isDragging = false;
+      return;
+    }
+    dropX = clampDropX(getCanvasPos(e).x);
+    isDragging = false;
+
+    spawnedBlobCount++;
+    const isFloater = spawnedBlobCount % 5 === 0;
+    const isFireball = spawnedBlobCount % 9 === 0;
+    blobs.push(createBlob(dropX, LAUNCH_Y, nextValue, 0, DROP_SPEED, isFloater, isFireball));
+    if (isFireball) showToast('fireball blob!');
+    else if (isFloater) showToast('floater blob!');
+    nextValue = pickNextValue();
+    dropX = clampDropX(dropX);
+    cooldown = FIRE_COOLDOWN;
+  });
+  canvas.addEventListener('pointercancel', () => {
+    isDragging = false;
+    isDraggingDanger = false;
+  });
+
+  chargeBtn.addEventListener('click', () => {
+    unlockAudio();
+    requestTiltIfNeeded();
+    if (gameOver || depthCharge || chargeCooldown > 0) return;
+    const mineR = 30;
+    const hornLen = 13;
+    const cx = Math.max(PAD + mineR + hornLen, Math.min(W - PAD - mineR - hornLen, dropX));
+    depthCharge = {
+      x: cx,
+      y: LAUNCH_Y,
+      vx: 0.35,
+      vy: 3.6,
+      r: mineR,
+      spikeLen: hornLen,
+      spin: 0,
+      omega: 0.025,
+      armed: false,
+      timer: 10,
+      enteredWater: false
+    };
+    showToast('naval mine dropped!');
+    syncChargeButton();
+  });
+
+  shareBtn.addEventListener('click', () => {
+    unlockAudio();
+    shareScore();
+  });
+  overlayShareBtn.addEventListener('click', () => {
+    unlockAudio();
+    shareScore();
+  });
+  document.getElementById('restartBtn').addEventListener('click', reset);
+  document.getElementById('playAgainBtn').addEventListener('click', reset);
+
+  function getSubmergence(b) {
+    const surfY = getWaterSurfaceYAt(b.cx);
+    const top = b.cy - b.r;
+    const bot = b.cy + b.r;
+    if (bot <= surfY) return 0;
+    if (top >= surfY) return 1;
+    return Math.max(0, Math.min(1, (bot - surfY) / (2 * b.r)));
+  }
+
+  function applyOilDragShape(b, sub) {
+    let vx = 0, vy = 0;
+    for (const p of b.pts) {
+      vx += p.x - p.ox;
+      vy += p.y - p.oy;
+    }
+    vx /= POINTS;
+    vy /= POINTS;
+
+    const speed = Math.hypot(vx, vy);
+    if (speed < 0.35) return;
+
+    const dirX = vx / speed;
+    const dirY = vy / speed;
+    const perpX = -dirY;
+    const perpY = dirX;
+
+    const yieldStrength = (0.014 * (1 - sub) + 0.036 * sub) * Math.min(1.2, speed * 0.35);
+    const elongation = Math.min(0.032, speed * 0.008) * sub;
+
+    for (let i = 0; i < POINTS; i++) {
+      const p = b.pts[i];
+      const rx = p.x - b.cx;
+      const ry = p.y - b.cy;
+      const rLen = Math.hypot(rx, ry) || 0.001;
+      const align = (rx * dirX + ry * dirY) / rLen;
+      const along = rx * dirX + ry * dirY;
+      const perp = rx * perpX + ry * perpY;
+
+      const normalPush = align > 0
+        ? -align * align * b.r * yieldStrength * 0.35
+        : (1 - align * align) * b.r * yieldStrength * 0.16;
+
+      const dx = (rx / rLen) * normalPush + dirX * along * elongation - perpX * perp * elongation * 0.5;
+      const dy = (ry / rLen) * normalPush + dirY * along * elongation - perpY * perp * elongation * 0.5;
+      clampPointDelta(p, dx, dy);
+    }
+  }
+
+  function applyFloaterWaveResponse(b) {
+    if (!b.isFloater || !b.enteredWater) return;
+    const sample = getWaveSample(b.cx);
+    const surfY = getWaterLevelBase() + sample.h;
+    const targetY = surfY + b.r * 0.12;
+    const dy = (targetY - b.cy) * 0.14;
+    const dx = Math.max(-0.55, Math.min(0.55, -sample.slope * 0.055));
+    const waveEnergy = Math.min(0.45, (Math.abs(sample.v) + Math.abs(sample.slope)) * 0.04);
+    b.sloshAmp = Math.max(b.sloshAmp, waveEnergy);
+
+    for (const p of b.pts) {
+      clampPointDelta(p, dx / SUBSTEPS, dy / SUBSTEPS);
+    }
+  }
+
+  function resolveOilPairCollision(a, b, applyImpulse) {
+    const dx = b.cx - a.cx;
+    const dy = b.cy - a.cy;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const minDist = a.r + b.r;
+    const sameVal = a.value === b.value;
+    if (dist >= minDist * (sameVal ? 1.18 : 1.06)) return;
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const tx = -ny;
+    const ty = nx;
+    const overlap = minDist - dist;
+
+    const massA = Math.max(1, a.r * a.r);
+    const massB = Math.max(1, b.r * b.r);
+    const totalMass = massA + massB;
+    const ratioA = massB / totalMass;
+    const ratioB = massA / totalMass;
+
+    if (sameVal && overlap < 0 && dist < minDist * 1.18) {
+      const pull = Math.min(0.55, (-overlap) * 0.06);
+      for (const p of a.pts) clampPointDelta(p, nx * pull * ratioA, ny * pull * ratioA);
+      for (const p of b.pts) clampPointDelta(p, -nx * pull * ratioB, -ny * pull * ratioB);
+    }
+
+    if (overlap > 0) {
+      const corr = Math.min(overlap * 0.85, 6.5);
+      for (const p of a.pts) clampPointDelta(p, -nx * corr * ratioA, -ny * corr * ratioA);
+      for (const p of b.pts) clampPointDelta(p, nx * corr * ratioB, ny * corr * ratioB);
+    }
+
+    const midX = a.cx + nx * (dist * (a.r / minDist));
+    const midY = a.cy + ny * (dist * (a.r / minDist));
+    for (const p of a.pts) {
+      const proj = (p.x - midX) * nx + (p.y - midY) * ny;
+      if (proj > 0) {
+        const push = Math.min(proj * 0.72, 4.5);
+        clampPointDelta(p, -nx * push, -ny * push);
+      }
+    }
+    for (const p of b.pts) {
+      const proj = (p.x - midX) * nx + (p.y - midY) * ny;
+      if (proj < 0) {
+        const push = Math.min(-proj * 0.72, 4.5);
+        clampPointDelta(p, nx * push, ny * push);
+      }
+    }
+
+    if (applyImpulse && overlap > 0) {
+      let avx = 0, avy = 0, bvx = 0, bvy = 0;
+      for (const p of a.pts) { avx += p.x - p.ox; avy += p.y - p.oy; }
+      for (const p of b.pts) { bvx += p.x - p.ox; bvy += p.y - p.oy; }
+      avx /= POINTS; avy /= POINTS; bvx /= POINTS; bvy /= POINTS;
+
+      const rvx = bvx - avx;
+      const rvy = bvy - avy;
+      const vn = rvx * nx + rvy * ny;
+      const vt = rvx * tx + rvy * ty;
+
+      if (vn < 0) {
+        const restitution = 0.015;
+        const j = Math.max(-7 * Math.min(massA, massB), (-(1 + restitution) * vn) / (1 / massA + 1 / massB));
+        const impX = j * nx, impY = j * ny;
+        for (const p of a.pts) { p.ox += impX / massA; p.oy += impY / massA; }
+        for (const p of b.pts) { p.ox -= impX / massB; p.oy -= impY / massB; }
+
+        const slip = vt * (sameVal ? 0.12 : 0.34);
+        const slipX = slip * tx;
+        const slipY = slip * ty;
+        for (const p of a.pts) { p.ox -= slipX * ratioA; p.oy -= slipY * ratioA; }
+        for (const p of b.pts) { p.ox += slipX * ratioB; p.oy += slipY * ratioB; }
+
+        a.sloshAmp = Math.min(0.28, a.sloshAmp + Math.min(0.12, Math.abs(vn) * 0.02));
+        b.sloshAmp = Math.min(0.28, b.sloshAmp + Math.min(0.12, Math.abs(vn) * 0.02));
+      }
+    }
+
+    refreshBlobCenter(a);
+    refreshBlobCenter(b);
+  }
+
+  function updateFireSpread(dtSec) {
+    const heated = new Set();
+
+    for (let i = 0; i < blobs.length; i++) {
+      const src = blobs[i];
+      if (!src.isFireball || src.enteredWater) continue;
+
+      for (let j = 0; j < blobs.length; j++) {
+        if (i === j) continue;
+        const tgt = blobs[j];
+        if (tgt.isFireball || tgt.enteredWater) continue;
+
+        const dist = Math.hypot(tgt.cx - src.cx, tgt.cy - src.cy);
+        if (dist <= src.r + tgt.r + 6) {
+          heated.add(tgt.id);
+          tgt.heat += dtSec;
+
+          if (tgt.heat >= SMOLDER_SEC && !tgt.smoldering) {
+            tgt.smoldering = true;
+            if (!tgt.fireSpreadToastShown) {
+              tgt.fireSpreadToastShown = true;
+              showToast('blob smoldering! 5s to ignite');
+            }
+          }
+
+          if (tgt.smoldering && Math.random() < 0.22) {
+            spawnSteamPuff(tgt.cx + (Math.random() - 0.5) * tgt.r * 0.8, tgt.cy - tgt.r * 0.6);
+          }
+
+          if (tgt.heat >= IGNITE_SEC) {
+            tgt.isFireball = true;
+            tgt.smoldering = false;
+            tgt.heat = 0;
+            tgt.sloshAmp = 0.28;
+            spawnSplashParticles(tgt.cx, tgt.cy, '#fb923c', 12, false);
+            showToast('blob caught fire!');
+          }
+        }
+      }
+    }
+
+    for (const b of blobs) {
+      if (b.isFireball) {
+        b.heat = 0;
+        b.smoldering = false;
+        continue;
+      }
+      if (b.enteredWater || !heated.has(b.id)) {
+        b.heat = Math.max(0, b.heat - dtSec * 1.5);
+        if (b.heat < SMOLDER_SEC) b.smoldering = false;
+      }
+    }
+  }
+
+  function detonateDepthCharge(dc) {
+    const blastRadius = Math.max(150, W * 0.44);
+    shockwaves.push({ x: dc.x, y: dc.y, r: dc.r, maxR: blastRadius * 1.25, life: 1 });
+    addWaterSplash(dc.x, 9.5);
+    spawnSplashParticles(dc.x, dc.y, '#fb923c', 30, false);
+    playExplosionSound();
+
+    const dangerY = getDangerLineY();
+    const kept = [];
+    const spawnedTwos = [];
+
+    for (const b of blobs) {
+      const d = Math.hypot(b.cx - dc.x, b.cy - dc.y);
+      if (d <= blastRadius + b.r * 0.5) {
+        const pieces = Math.min(6, Math.max(2, Math.round(Math.log2(Math.max(2, b.value)))));
+        for (let k = 0; k < pieces; k++) {
+          const ang = (k / pieces) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+          const spd = 1.1 + Math.random() * 1.4;
+          const tx = Math.max(24, Math.min(W - 24, b.cx + Math.cos(ang) * 12));
+          const minSafeY = Math.max(getWaterLevelBase() + 18, dangerY + 34);
+          const ty = Math.max(minSafeY, Math.min(H - 24, b.cy + Math.abs(Math.sin(ang)) * 12));
+          const vx = Math.cos(ang) * spd * 0.7;
+          const vy = Math.max(0.2, Math.abs(Math.sin(ang)) * spd * 0.65);
+          const nb = createBlob(tx, ty, 2, vx, vy, false, false);
+          nb.age = -180;
+          nb.sloshAmp = 0.2;
+          spawnedTwos.push(nb);
+        }
+        spawnSplashParticles(b.cx, b.cy, (COLORS[b.value] || COLORS[2])[0], 8, false);
+      } else {
+        kept.push(b);
+      }
+    }
+
+    blobs = kept.concat(spawnedTwos);
+    depthCharge = null;
+    chargeCooldown = 60 * 6;
+    dangerHoldTime = Math.max(0, dangerHoldTime - 2.5);
+    showToast('mine split blobs into 2s!');
+    syncChargeButton();
+  }
+
+  function updateDepthCharge(dtSec) {
+    if (chargeCooldown > 0) {
+      chargeCooldown = Math.max(0, chargeCooldown - 1);
+      syncChargeButton();
+    }
+    if (!depthCharge) return;
+
+    const dc = depthCharge;
+    const mineHitR = dc.r + dc.spikeLen;
+    const surfY = getWaterSurfaceYAt(dc.x);
+    const inWater = dc.y >= surfY;
+
+    if (!dc.enteredWater && inWater) {
+      dc.enteredWater = true;
+      dc.vy *= 0.78;
+      dc.omega += (dc.vx >= 0 ? 1 : -1) * 0.03;
+      addWaterSplash(dc.x, 9.5);
+      spawnSplashParticles(dc.x, surfY, '#67e8f9', 14, true);
+      playSplashSound(1.0);
+    }
+
+    dc.vy += inWater ? (GRAVITY_AIR * 0.85 - BUOYANCY_WATER * 0.35) : (GRAVITY_AIR * 1.15);
+    dc.vx *= inWater ? 0.96 : 0.992;
+    dc.vy *= inWater ? 0.97 : 0.996;
+
+    dc.x += dc.vx;
+    dc.y += dc.vy;
+
+    dc.omega += dc.vx * 0.0014;
+    dc.omega *= inWater ? 0.972 : 0.994;
+    dc.spin += dc.omega;
+
+    if (dc.x - mineHitR < PAD) {
+      dc.x = PAD + mineHitR;
+      const impact = Math.abs(dc.vx);
+      dc.vx = impact * 0.32;
+      dc.omega += (dc.vy >= 0 ? -1 : 1) * Math.min(0.12, impact * 0.03 + 0.015);
+    }
+    if (dc.x + mineHitR > W - PAD) {
+      dc.x = W - PAD - mineHitR;
+      const impact = Math.abs(dc.vx);
+      dc.vx = -impact * 0.32;
+      dc.omega += (dc.vy >= 0 ? 1 : -1) * Math.min(0.12, impact * 0.03 + 0.015);
+    }
+    if (dc.y + mineHitR > H - PAD) {
+      dc.y = H - PAD - mineHitR;
+      dc.omega += dc.vx * 0.022;
+      dc.vx *= 0.92;
+      dc.vy = Math.abs(dc.vy) > 1.5 ? -dc.vy * 0.14 : 0;
+      dc.armed = true;
+    }
+
+    for (const b of blobs) {
+      const dx = dc.x - b.cx;
+      const dy = dc.y - b.cy;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      const minDist = b.r + mineHitR;
+      if (dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const tx = -ny;
+        const ty = nx;
+        const overlap = minDist - dist;
+
+        const mineMass = 1450;
+        const blobMass = Math.max(200, b.r * b.r);
+        const total = mineMass + blobMass;
+        const mineShare = blobMass / total;
+        const blobShare = mineMass / total;
+
+        dc.x += nx * overlap * mineShare;
+        dc.y += ny * overlap * mineShare;
+        for (const p of b.pts) {
+          clampPointDelta(p, -nx * overlap * blobShare * 0.65, -ny * overlap * blobShare * 0.65);
+        }
+
+        const relVx = dc.vx - (b.pts[0].x - b.pts[0].ox);
+        const relVy = dc.vy - (b.pts[0].y - b.pts[0].oy);
+        const vn = relVx * nx + relVy * ny;
+        const vt = relVx * tx + relVy * ty;
+        if (vn < 0) {
+          const bounce = 0.18;
+          dc.vx -= (1 + bounce) * vn * nx * mineShare;
+          dc.vy -= (1 + bounce) * vn * ny * mineShare;
+          dc.omega += (vt * 0.014 + (nx * dc.vy - ny * dc.vx) * 0.009) * mineShare * 3.0;
+          dc.omega = Math.max(-0.24, Math.min(0.24, dc.omega));
+          for (const p of b.pts) {
+            p.ox += (1 + bounce) * vn * nx * blobShare * 0.45;
+            p.oy += (1 + bounce) * vn * ny * blobShare * 0.45;
+          }
+        }
+
+        if (!dc.armed) {
+          dc.armed = true;
+          showToast('mine armed: 10s!');
+        }
+      }
+    }
+
+    if (dc.armed) {
+      dc.timer -= dtSec;
+      if (dc.timer <= 0) {
+        detonateDepthCharge(dc);
+        return;
+      }
+    }
+
+    syncChargeButton();
+  }
+
+  function updatePhysics(dtSec) {
+    animTime += dtSec;
+
+    for (let s = 0; s < SUBSTEPS; s++) {
+      for (const b of blobs) {
+        if (s === 0) {
+          b.age++;
+          if (b.scaleAnim < 1) b.scaleAnim = Math.min(1, b.scaleAnim + 0.065);
+          b.sloshPhase += 0.1;
+          b.sloshAmp = Math.max(0.03, b.sloshAmp * 0.96);
+        }
+
+        const sub = getSubmergence(b);
+        const damping = AIR_DAMPING * (1 - sub) + WATER_DAMPING * sub;
+        let accY = GRAVITY_AIR;
+        if (sub > 0) {
+          if (b.isFloater) {
+            accY = GRAVITY_AIR - BUOYANCY_WATER * 2.65 * sub;
+          } else {
+            accY = GRAVITY_AIR - BUOYANCY_WATER * sub;
+          }
+        }
+        const netAccY = accY / SUBSTEPS;
+
+        for (const p of b.pts) {
+          let vx = (p.x - p.ox) * damping;
+          let vy = (p.y - p.oy) * damping;
+          const spd = Math.hypot(vx, vy);
+          if (spd > MAX_STEP_DISP) {
+            vx = (vx / spd) * MAX_STEP_DISP;
+            vy = (vy / spd) * MAX_STEP_DISP;
+          }
+          p.ox = p.x; p.oy = p.y;
+          p.x += vx * 0.95;
+          p.y += vy + netAccY;
+        }
+
+        applyOilDragShape(b, sub);
+      }
+
+      for (const b of blobs) {
+        b.prevCy = b.cy;
+        refreshBlobCenter(b);
+
+        const surfY = getWaterSurfaceYAt(b.cx);
+        if (!b.enteredWater && b.cy + b.r * 0.35 >= surfY) {
+          b.enteredWater = true;
+          b.trailPrevX = b.cx;
+          b.trailPrevY = b.cy;
+          let avgVy = 0;
+          for (const p of b.pts) avgVy += (p.y - p.oy);
+          avgVy /= POINTS;
+          const intensity = Math.min(1.6, Math.max(0.4, avgVy * 0.26));
+          addWaterSplash(b.cx, intensity * 7.2);
+          spawnSplashParticles(b.cx, surfY, b.isFireball ? '#fdba74' : '#67e8f9', Math.round(7 + intensity * 8), true);
+          playSplashSound(intensity);
+          b.sloshAmp = Math.min(0.32, b.sloshAmp + 0.14 * intensity);
+          for (const p of b.pts) {
+            const vy = p.y - p.oy;
+            p.oy = p.y - vy * 0.62;
+          }
+        }
+
+        applyFloaterWaveResponse(b);
+        applyShoelaceVolumePressure(b);
+        applyLaplacianSmoothing(b, b.cx, b.cy);
+        refreshBlobCenter(b);
+      }
+
+      const mergePairs = new Map();
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < blobs.length; i++) {
+          for (let j = i + 1; j < blobs.length; j++) {
+            const a = blobs[i], b = blobs[j];
+            const dx = b.cx - a.cx, dy = b.cy - a.cy;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minDist = a.r + b.r;
+
+            if (pass === 0 && a.value === b.value && dist <= minDist * 1.12) {
+              const key = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id;
+              mergePairs.set(key, [a, b]);
+            }
+
+            resolveOilPairCollision(a, b, pass === 0);
+          }
+        }
+
+        for (const b of blobs) {
+          for (const p of b.pts) {
+            const vx = p.x - p.ox, vy = p.y - p.oy;
+            if (p.x < PAD) {
+              p.x = PAD; p.ox = PAD + Math.abs(vx) * WALL_BOUNCE;
+            } else if (p.x > W - PAD) {
+              p.x = W - PAD; p.ox = (W - PAD) - Math.abs(vx) * WALL_BOUNCE;
+            }
+            if (p.y > H - PAD) {
+              p.y = H - PAD;
+              p.ox = p.x + vx * 0.94;
+              p.oy = p.y + Math.min(0.4, Math.abs(vy) * 0.015);
+            }
+          }
+          refreshBlobCenter(b);
+        }
+      }
+
+      if (mergePairs.size > 0 && s === 0) {
+        const usedIds = new Set();
+        const newBlobs = [];
+        for (const [a, b] of mergePairs.values()) {
+          if (usedIds.has(a.id) || usedIds.has(b.id)) continue;
+          usedIds.add(a.id); usedIds.add(b.id);
+
+          const newVal = a.value * 2;
+          const mx = (a.cx + b.cx) / 2, my = (a.cy + b.cy) / 2;
+          const hadFire = a.isFireball || b.isFireball;
+          const nb = createBlob(mx, my, newVal, 0, -0.2, a.isFloater || b.isFloater, false);
+          nb.heat = 0;
+          nb.smoldering = false;
+          nb.fireSpreadToastShown = false;
+          nb.sloshAmp = 0.22;
+          newBlobs.push(nb);
+
+          if (hadFire) showToast('fire extinguished on merge!');
+
+          if (my >= getWaterSurfaceYAt(mx) - 12) addWaterSplash(mx, 4.2);
+
+          if (newVal >= 128 && newVal > highestMilestone) {
+            highestMilestone = newVal;
+            showToast('achievement! ' + newVal + ' oil blob');
+          }
+
+          spawnSplashParticles(mx, my, (COLORS[newVal] || COLORS[2048])[0], 14, false);
+          score += newVal;
+          scoreEl.textContent = score;
+          if (score > best) {
+            best = score;
+            bestEl.textContent = best;
+            localStorage.setItem('goolab_best', best);
+          }
+        }
+        if (usedIds.size > 0) {
+          blobs = blobs.filter(b => !usedIds.has(b.id)).concat(newBlobs);
+        }
+      }
+    }
+
+    for (const b of blobs) {
+      const dx = b.cx - b.trailPrevX;
+      const dy = b.cy - b.trailPrevY;
+      const spd = Math.hypot(dx, dy);
+      b.speed = b.speed * 0.78 + spd * 0.22;
+      if (b.isFireball && b.enteredWater) {
+        b.simmerAccum += dtSec;
+        if (spd > 1.35 || b.simmerAccum >= 0.14) {
+          b.simmerAccum = 0;
+          spawnFireballTrailBubbles(b, b.trailPrevX, b.trailPrevY, b.cx, b.cy, spd);
+        }
+      }
+      b.trailPrevX = b.cx;
+      b.trailPrevY = b.cy;
+    }
+
+    updateFireSpread(dtSec);
+    updateBubbles(dtSec);
+
+    let activeSubmergedFireballs = 0;
+    for (const b of blobs) {
+      if (b.isFireball && b.enteredWater) {
+        activeSubmergedFireballs++;
+      }
+    }
+
+    const dropletsActive = updateCondensationDrops(dtSec, activeSubmergedFireballs);
+
+    if (activeSubmergedFireballs > 0) {
+      const spawnChance = Math.min(0.85, 0.45 + activeSubmergedFireballs * 0.15);
+      if (Math.random() < spawnChance) {
+        const sx = Math.random() * W;
+        spawnSteamPuff(sx, getWaterSurfaceYAt(sx));
+      }
+      const pauseForSingleFireball = activeSubmergedFireballs === 1 && dropletsActive;
+      if (!pauseForSingleFireball) {
+        const maxDrop = Math.max(0, H - WATER_Y - 84);
+        waterDropOffset = Math.min(maxDrop, waterDropOffset + dtSec * 3.8 * activeSubmergedFireballs);
+      }
+    }
+
+    if (tapOn) {
+      const maxFill = Math.max(0, WATER_Y + waterDropOffset - (LAUNCH_Y + 36));
+      if (waterFillOffset < maxFill) {
+        waterFillOffset = Math.min(maxFill, waterFillOffset + dtSec * 14);
+      }
+      const streamX = W * 0.5 + Math.sin(animTime * 9) * 3;
+      const surfY = getWaterSurfaceYAt(streamX);
+      addWaterSplash(streamX, 1.35);
+      if (Math.random() < 0.55) {
+        spawnSplashParticles(streamX, surfY, '#67e8f9', 2, true);
+      }
+      tapSoundAccum += dtSec;
+      if (tapSoundAccum >= 0.45) {
+        tapSoundAccum = 0;
+        playSplashSound(0.25);
+      }
+    } else {
+      tapSoundAccum = 0;
+    }
+
+    updateWaterWaves();
+    updateDepthCharge(dtSec);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life -= 0.032;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = steamParticles.length - 1; i >= 0; i--) {
+      const sp = steamParticles[i];
+      sp.x += sp.vx + Math.sin(animTime * 4 + i) * 0.15;
+      sp.y += sp.vy;
+      sp.r += 0.18;
+      sp.life -= 0.018;
+      if (sp.life <= 0) steamParticles.splice(i, 1);
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * 0.16;
+      sw.life -= 0.045;
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    if (dangerEnabled && !isDraggingDanger) {
+      const dangerY = getDangerLineY();
+      let overflowing = false;
+      for (const b of blobs) {
+        if (!b.isFloater && b.age > 140 && (b.cy - b.r) < dangerY) {
+          overflowing = true;
+          break;
+        }
+      }
+      if (overflowing) {
+        dangerHoldTime += dtSec;
+        if (dangerHoldTime >= DANGER_TOTAL_SEC) {
+          dangerHoldTime = DANGER_TOTAL_SEC;
+          gameOver = true;
+          tapOn = false;
+          syncTapButton();
+          finalScoreEl.textContent = score;
+          overlay.classList.add('show');
+          syncChargeButton();
+        }
+      } else {
+        dangerHoldTime = Math.max(0, dangerHoldTime - dtSec * 2);
+      }
+    } else if (!dangerEnabled) {
+      dangerHoldTime = 0;
+    }
+  }
+
+  function drawBlobPath(pts) {
+    const n = pts.length;
+    ctx.beginPath();
+    ctx.moveTo((pts[n - 1].x + pts[0].x) / 2, (pts[n - 1].y + pts[0].y) / 2);
+    for (let i = 0; i < n; i++) {
+      const curr = pts[i], next = pts[(i + 1) % n];
+      ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) / 2, (curr.y + next.y) / 2);
+    }
+    ctx.closePath();
+  }
+
+  function drawFlames(x, y, r) {
+    ctx.save();
+    for (let i = -3; i <= 3; i++) {
+      const ox = i * (r * 0.24);
+      const flick = Math.sin(animTime * 16 + i * 1.9) * 5;
+      const fh = r * (0.7 + (3 - Math.abs(i)) * 0.18) + flick;
+      const fw = r * 0.28;
+
+      ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(x + ox - fw, y - r * 0.1);
+      ctx.quadraticCurveTo(x + ox - fw * 0.4, y - r - fh * 0.65, x + ox, y - r - fh);
+      ctx.quadraticCurveTo(x + ox + fw * 0.4, y - r - fh * 0.65, x + ox + fw, y - r * 0.1);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(x + ox - fw * 0.5, y - r * 0.25);
+      ctx.quadraticCurveTo(x + ox, y - r - fh * 0.58, x + ox + fw * 0.5, y - r * 0.25);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBubbleList(list) {
+    for (const bub of list) {
+      const baseAlpha = bub.settled ? bub.alphaScale : Math.min(0.72, bub.alphaScale + 0.22);
+      const alpha = Math.max(0, bub.life * baseAlpha);
+      if (alpha <= 0.01) continue;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.24)';
+      ctx.strokeStyle = bub.settled ? 'rgba(253, 186, 116, 0.85)' : 'rgba(186, 230, 253, 0.95)';
+      ctx.lineWidth = bub.settled ? 1.2 : 1.7;
+      ctx.beginPath();
+      ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.arc(bub.x - bub.r * 0.32, bub.y - bub.r * 0.32, Math.max(0.8, bub.r * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawWetTrails() {
+    if (!wetTrails.length) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const tr of wetTrails) {
+      if (tr.alpha <= 0.005 || tr.y1 <= tr.y0) continue;
+      const grad = ctx.createLinearGradient(0, tr.y0, 0, tr.y1);
+      grad.addColorStop(0, 'rgba(186, 230, 253, ' + (tr.alpha * 0.35) + ')');
+      grad.addColorStop(1, 'rgba(125, 211, 252, ' + tr.alpha + ')');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = tr.width;
+      ctx.beginPath();
+      ctx.moveTo(tr.x, tr.y0);
+      ctx.lineTo(tr.x, tr.y1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCondensationDrops() {
+    for (const d of condensationDrops) {
+      const speed = Math.hypot(d.vx, d.vy);
+      const stretch = d.detached ? Math.min(1.85, 1 + speed * 0.14) : 1;
+      const angle = d.detached ? Math.atan2(d.vy, d.vx || 0.0001) - Math.PI / 2 : 0;
+
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.translate(d.x, d.y);
+      ctx.rotate(angle);
+
+      const grad = ctx.createRadialGradient(-d.r * 0.28, -d.r * 0.32, d.r * 0.12, 0, 0, d.r * stretch);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.55)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.28)');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.82)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, d.r * 0.92, d.r * stretch, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.beginPath();
+      ctx.arc(-d.r * 0.28, -d.r * 0.32 * stretch, Math.max(0.6, d.r * 0.25), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawTapStream() {
+    if (!tapOn) return;
+    const tapX = W * 0.5;
+    const spoutBottomY = PAD + 22;
+    const surfY = getWaterSurfaceYAt(tapX);
+
+    ctx.save();
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(tapX - 14, PAD, 28, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath();
+    ctx.roundRect(tapX - 8, PAD + 14, 16, 8, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    if (surfY > spoutBottomY) {
+      const streamGrad = ctx.createLinearGradient(0, spoutBottomY, 0, surfY);
+      streamGrad.addColorStop(0, 'rgba(165, 243, 252, 0.82)');
+      streamGrad.addColorStop(1, 'rgba(34, 211, 238, 0.45)');
+      ctx.fillStyle = streamGrad;
+      ctx.beginPath();
+      ctx.roundRect(tapX - 4.5, spoutBottomY, 9, surfY - spoutBottomY, 4);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = -animTime * 90;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tapX - 1.5, spoutBottomY + 2);
+      ctx.lineTo(tapX - 1.5, surfY - 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDangerLine() {
+    if (!dangerEnabled) return;
+    const dangerY = getDangerLineY();
+    const handle = getDangerHandlePos();
+    const countdownElapsed = Math.max(0, dangerHoldTime - DANGER_GRACE_SEC);
+    const flashing = dangerHoldTime > DANGER_GRACE_SEC;
+    const urgency = Math.min(1, countdownElapsed / DANGER_COUNTDOWN_SEC);
+    const pulse = 0.5 + 0.5 * Math.sin(animTime * 14);
+    const remainingSec = Math.max(0, DANGER_COUNTDOWN_SEC - countdownElapsed).toFixed(1);
+
+    ctx.save();
+
+    if (flashing) {
+      const zoneGrad = ctx.createLinearGradient(0, 0, 0, dangerY);
+      zoneGrad.addColorStop(0, 'rgba(239, 68, 68, ' + (0.04 + urgency * 0.08) + ')');
+      zoneGrad.addColorStop(1, 'rgba(239, 68, 68, ' + (0.14 + pulse * 0.14 * urgency) + ')');
+      ctx.fillStyle = zoneGrad;
+      ctx.fillRect(0, 0, W, dangerY);
+    }
+
+    ctx.save();
+    ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -animTime * (flashing ? 36 : 8);
+    ctx.strokeStyle = (flashing || isDraggingDanger)
+      ? 'rgba(248, 113, 113, ' + (0.78 + pulse * 0.22) + ')'
+      : 'rgba(248, 113, 113, 0.55)';
+    ctx.lineWidth = (flashing || isDraggingDanger) ? 3.4 : 2.4;
+    ctx.shadowColor = (flashing || isDraggingDanger) ? '#ef4444' : 'rgba(239, 68, 68, 0.35)';
+    ctx.shadowBlur = (flashing || isDraggingDanger) ? (12 + pulse * 10) : 6;
+    ctx.beginPath();
+    ctx.moveTo(PAD, dangerY);
+    ctx.lineTo(handle.x - DANGER_HANDLE_R, dangerY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = flashing ? '#f87171' : 'rgba(248, 113, 113, 0.75)';
+    ctx.beginPath();
+    ctx.moveTo(PAD, dangerY - 6);
+    ctx.lineTo(PAD + 9, dangerY);
+    ctx.lineTo(PAD, dangerY + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.fillStyle = isDraggingDanger ? '#fde047' : '#ef4444';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    if (isDraggingDanger) {
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 12;
+    }
+    ctx.beginPath();
+    ctx.arc(handle.x, handle.y, DANGER_HANDLE_R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(handle.x - 4, handle.y - 2.5);
+    ctx.lineTo(handle.x, handle.y - 6);
+    ctx.lineTo(handle.x + 4, handle.y - 2.5);
+    ctx.moveTo(handle.x - 4, handle.y + 2.5);
+    ctx.lineTo(handle.x, handle.y + 6);
+    ctx.lineTo(handle.x + 4, handle.y + 2.5);
+    ctx.stroke();
+    ctx.restore();
+
+    if (flashing) {
+      const label = 'danger ' + remainingSec + 's';
+      ctx.font = '900 11px system-ui, sans-serif';
+      const textW = ctx.measureText(label).width;
+      const pillW = textW + 16;
+      const pillH = 20;
+      const pillX = handle.x - DANGER_HANDLE_R - pillW - 10;
+      const pillY = dangerY - pillH - 4;
+
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#090a0d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+    }
+
+    ctx.restore();
+  }
+
+  function drawWater() {
+    const waterBase = getWaterLevelBase();
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const x = (i / (WAVE_COLS - 1)) * W;
+      ctx.lineTo(x, getWaterSurfaceYAt(x));
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, waterBase, 0, H);
+    grad.addColorStop(0, 'rgba(34, 211, 238, 0.24)');
+    grad.addColorStop(0.5, 'rgba(14, 165, 233, 0.16)');
+    grad.addColorStop(1, 'rgba(3, 105, 161, 0.28)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = 0; i < WAVE_COLS; i++) {
+      const x = (i / (WAVE_COLS - 1)) * W;
+      const y = getWaterSurfaceYAt(x);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDepthCharge() {
+    if (!depthCharge) return;
+    const dc = depthCharge;
+    ctx.save();
+
+    if (dc.armed) {
+      const blastRadius = Math.max(150, W * 0.44);
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dc.x, dc.y, blastRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.translate(dc.x, dc.y);
+    ctx.rotate(dc.spin);
+
+    const horns = 12;
+    for (let i = 0; i < horns; i++) {
+      const a = (i / horns) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(a);
+
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.rect(dc.r - 4, -5.2, 6, 10.4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = dc.armed ? '#dc2626' : '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(dc.r + 1, -4.4);
+      ctx.lineTo(dc.r + dc.spikeLen - 4, -3.2);
+      ctx.lineTo(dc.r + dc.spikeLen - 4, 3.2);
+      ctx.lineTo(dc.r + 1, 4.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = dc.armed ? '#fb923c' : '#d97706';
+      ctx.beginPath();
+      ctx.arc(dc.r + dc.spikeLen - 3.5, 0, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -dc.r - 2, 5.5, Math.PI, 0);
+    ctx.stroke();
+
+    const shellGrad = ctx.createRadialGradient(-dc.r * 0.35, -dc.r * 0.38, dc.r * 0.12, 0, 0, dc.r * 1.05);
+    shellGrad.addColorStop(0, dc.armed ? '#991b1b' : '#475569');
+    shellGrad.addColorStop(0.58, dc.armed ? '#7f1d1d' : '#1e293b');
+    shellGrad.addColorStop(1, '#090d16');
+    ctx.fillStyle = shellGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, dc.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, dc.r * 0.84, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const rivetCount = 12;
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+    for (let k = 0; k < rivetCount; k++) {
+      const ra = (k / rivetCount) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ra) * dc.r * 0.84, Math.sin(ra) * dc.r * 0.84, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = dc.armed ? '#fde047' : '#e2e8f0';
+    ctx.strokeStyle = 'rgba(9, 10, 13, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.font = '900 18px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = dc.armed ? String(Math.ceil(dc.timer)) : 'MK';
+    ctx.strokeText(label, 0, 1);
+    ctx.fillText(label, 0, 1);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawDangerLine();
+
+    if (!gameOver && cooldown === 0) {
+      const pr = getRadius(nextValue);
+      const [c1] = COLORS[nextValue] || COLORS[2048];
+      const nextCount = spawnedBlobCount + 1;
+      const nextIsFloater = nextCount % 5 === 0;
+      const nextIsFireball = nextCount % 9 === 0;
+
+      ctx.save();
+      ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(dropX, LAUNCH_Y + pr);
+      ctx.lineTo(dropX, H - PAD);
+      ctx.stroke();
+      ctx.restore();
+
+      if (nextIsFireball) {
+        drawFlames(dropX, LAUNCH_Y, pr);
+      }
+
+      ctx.fillStyle = nextIsFireball ? '#fb923c' : c1;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(dropX, LAUNCH_Y, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (nextIsFloater) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dropX, LAUNCH_Y, pr - 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = INK;
+      ctx.font = '900 ' + Math.max(14, pr * 0.65) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(nextValue, dropX, LAUNCH_Y + 1);
+    }
+
+    for (const b of blobs) {
+      if (b.isFireball && !b.enteredWater) {
+        drawFlames(b.cx, b.cy, b.r);
+      }
+    }
+
+    for (const b of blobs) {
+      const [c1, c2] = COLORS[b.value] || COLORS[2048];
+
+      if (b.isFireball && b.enteredWater) {
+        ctx.save();
+        ctx.shadowColor = '#fb923c';
+        ctx.shadowBlur = 22 + Math.sin(animTime * 8) * 5;
+        drawBlobPath(b.pts);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawBlobPath(b.pts);
+      ctx.fillStyle = b.smoldering ? '#b45309' : c1;
+      ctx.fill();
+      ctx.strokeStyle = b.smoldering ? '#f97316' : c1;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.save();
+      drawBlobPath(b.pts);
+      ctx.clip();
+      ctx.strokeStyle = b.isFireball ? '#ea580c' : (b.smoldering ? '#7c2d12' : c2);
+      ctx.lineWidth = Math.max(4, b.r * 0.16);
+      ctx.translate(-b.r * 0.08, -b.r * 0.08);
+      drawBlobPath(b.pts);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawBubbleList(bubbles.filter((bub) => !bub.overBlob));
+
+    for (const b of blobs) {
+      drawBlobPath(b.pts);
+      ctx.lineWidth = b.smoldering ? 3.8 : Math.max(2.2, Math.min(3.4, b.r * 0.065));
+      ctx.strokeStyle = b.isFireball && b.enteredWater
+        ? '#fb923c'
+        : (b.smoldering ? '#f97316' : INK);
+      ctx.stroke();
+
+      if (b.isFloater) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(b.cx, b.cy, b.r * 0.78, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    drawBubbleList(bubbles.filter((bub) => bub.overBlob));
+
+    for (const b of blobs) {
+      const fontSize = b.value >= 1024 ? b.r * 0.44 : b.value >= 128 ? b.r * 0.52 : b.r * 0.64;
+      ctx.save();
+      ctx.font = '900 ' + Math.max(12, fontSize) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeText(b.value, b.cx, b.cy + 1);
+      ctx.fillStyle = INK;
+      ctx.fillText(b.value, b.cx, b.cy + 1);
+      ctx.restore();
+    }
+
+    drawDepthCharge();
+    drawWater();
+    drawTapStream();
+    drawWetTrails();
+    drawCondensationDrops();
+
+    for (const sp of steamParticles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sp.life * 0.45);
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const sw of shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life);
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let lastNow = performance.now();
+  function loop(now) {
+    const dtSec = Math.min(0.08, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    if (cooldown > 0) cooldown--;
+    if (!gameOver) updatePhysics(dtSec);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
